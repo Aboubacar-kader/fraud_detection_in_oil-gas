@@ -16,7 +16,7 @@ st.set_page_config(
     page_title="PétroSentinel",
     page_icon="🛢️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 from modules.loader import charger, kpis, COULEURS_ALERTE, ORDRE_ALERTE
@@ -31,78 +31,78 @@ inject()
 with st.spinner("Chargement du dataset…"):
     DATA = charger()
 
-bilan     = DATA["BILAN_LIVRAISON"]
-trajets   = DATA["TRAJETS"]
-mesures   = DATA["MESURES_CAPTEUR"]
-vehicules = DATA["VÉHICULES"]
-produits  = DATA["PRODUITS"]
-chauffeurs= DATA["CHAUFFEURS"]
-KPI       = kpis(bilan)
+bilan      = DATA["BILAN_LIVRAISON"]
+trajets    = DATA["TRAJETS"]
+mesures    = DATA["MESURES_CAPTEUR"]
+vehicules  = DATA["VÉHICULES"]
+produits   = DATA["PRODUITS"]
+chauffeurs = DATA["CHAUFFEURS"]
+KPI        = kpis(bilan)
 
 
 # ──────────────────────────────────────────────────────────────────
-# SIDEBAR
+# NAVBAR — Ligne 1 : Brand + Filtres
 # ──────────────────────────────────────────────────────────────────
-with st.sidebar:
+col_brand, col_filters = st.columns([2, 5])
+
+with col_brand:
     st.markdown("""
-    <div style="padding:16px 0 8px">
-        <div style="font-family:'Georgia',serif;font-size:22px;font-weight:700;
-                    color:#F5C97A;letter-spacing:-.3px;">🛢️ PétroSentinel</div>
-        <div style="font-size:10px;color:#4A3A2A;font-weight:600;
-                    text-transform:uppercase;letter-spacing:1.2px;margin-top:2px;">
-            Détection · Transport · Analyse</div>
+    <div class="brand-bar">
+        <div class="navbar-title">PétroSentinel</div>
+        <div class="navbar-sub">Détection · Transport · Analyse</div>
     </div>
     """, unsafe_allow_html=True)
-    st.markdown("---")
 
-    st.markdown('<p style="font-size:10px;color:#6A5A4A;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Navigation</p>', unsafe_allow_html=True)
-    page = st.radio("Navigation", [
-        "🏠  Vue d'ensemble",
-        "🚨  Trajets & Alertes",
-        "🚛  Véhicules",
-        "👤  Chauffeurs",
-        "🛢️  Produits & Marché",
-        "📡  Mesures Capteur",
-    ], label_visibility="collapsed")
+with col_filters:
+    fc1, fc2, fc3 = st.columns([1, 1, 3])
+    with fc1:
+        niveaux_choix = st.selectbox(
+            "Niveau d'alerte",
+            options=["Tous"] + ORDRE_ALERTE,
+            key="filtre_alerte",
+        )
+    with fc2:
+        produits_choix = st.selectbox(
+            "Produit",
+            options=["Tous"] + sorted(bilan["Nom_produit"].unique()),
+            key="filtre_produit",
+        )
 
-    st.markdown("---")
-    st.markdown('<p style="font-size:10px;color:#6A5A4A;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Filtres globaux</p>', unsafe_allow_html=True)
+# ── Ligne 2 : barre KPI pleine largeur ───────────────────────────
+st.markdown(f"""
+<div class="kpi-strip">
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">Trajets</span>
+    <span class="kpi-strip-value" style="color:#F5C97A">{KPI['nb_trajets']}</span>
+  </div>
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">Volume chargé</span>
+    <span class="kpi-strip-value" style="color:#F5C97A">{KPI['vol_charge']:,.0f} m³</span>
+  </div>
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">Pertes anormales</span>
+    <span class="kpi-strip-value" style="color:#E6A817">{KPI['perte_anorm']:,.1f} m³</span>
+  </div>
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">Valeur perdue</span>
+    <span class="kpi-strip-value" style="color:#E07030">${KPI['valeur_perdue']:,.0f}</span>
+  </div>
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">Taux de perte</span>
+    <span class="kpi-strip-value" style="color:#E07030">{KPI['taux_perte']:.2f}%</span>
+  </div>
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">Critiques</span>
+    <span class="kpi-strip-value" style="color:#E63946">{KPI['nb_critique']}</span>
+  </div>
+  <div class="kpi-strip-item">
+    <span class="kpi-strip-label">À investiguer</span>
+    <span class="kpi-strip-value" style="color:#E63946">{KPI['nb_invest']}</span>
+  </div>
+</div>
+""", unsafe_allow_html=True)
 
-    niveaux_choix = st.selectbox(
-        "Niveau d'alerte",
-        options=["Tous"] + ORDRE_ALERTE,
-        key="filtre_alerte",
-    )
-    produits_choix = st.selectbox(
-        "Produit",
-        options=["Tous"] + sorted(bilan["Nom_produit"].unique()),
-        key="filtre_produit",
-    )
-
-    st.markdown("---")
-    # Mini KPIs sidebar
-    st.markdown(f"""
-    <div style="background:#252535;border-radius:10px;padding:14px;margin-top:4px">
-      <div style="font-size:10px;color:#6A5A4A;font-weight:700;text-transform:uppercase;
-                  letter-spacing:1px;margin-bottom:10px">Résumé global</div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-        <span style="font-size:12px;color:#8A7A6A">Trajets</span>
-        <span style="font-size:13px;font-weight:600;color:#F5C97A">{KPI['nb_trajets']}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-        <span style="font-size:12px;color:#8A7A6A">Pertes (m³)</span>
-        <span style="font-size:13px;font-weight:600;color:#F5C97A">{KPI['perte_anorm']:,.1f}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-        <span style="font-size:12px;color:#8A7A6A">Valeur perdue</span>
-        <span style="font-size:13px;font-weight:600;color:#E07030">${KPI['valeur_perdue']:,.0f}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between">
-        <span style="font-size:12px;color:#8A7A6A">Critiques</span>
-        <span style="font-size:13px;font-weight:600;color:#E63946">{KPI['nb_critique']}</span>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+st.markdown("---")
 
 
 # Filtrage global appliqué
@@ -114,9 +114,22 @@ if produits_choix != "Tous":
 
 
 # ──────────────────────────────────────────────────────────────────
+# NAVIGATION PAR ONGLETS
+# ──────────────────────────────────────────────────────────────────
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    "🏠  Vue d'ensemble",
+    "🚨  Trajets & Alertes",
+    "🚛  Véhicules",
+    "👤  Chauffeurs",
+    "🛢️  Produits & Marché",
+    "📡  Mesures Capteur",
+])
+
+
+# ──────────────────────────────────────────────────────────────────
 # PAGE 1 — VUE D'ENSEMBLE
 # ──────────────────────────────────────────────────────────────────
-if page == "🏠  Vue d'ensemble":
+with tab1:
     st.markdown("# Vue d'ensemble")
     st.markdown(f"*{len(bilan_f)} trajets analysés · Données: 1 Jan – 31 Mar 2024 · Pipeline P-07*")
     st.markdown("---")
@@ -146,7 +159,6 @@ if page == "🏠  Vue d'ensemble":
         section("Répartition des alertes", "🚦")
         st.plotly_chart(charts.donut_alertes(bilan_f),
                         width='stretch', config={"displayModeBar": False})
-        # Décompte
         for niv in ORDRE_ALERTE:
             n = int((bilan_f["Niveau_alerte"] == niv).sum())
             if n:
@@ -171,14 +183,14 @@ if page == "🏠  Vue d'ensemble":
 
     st.markdown("---")
 
-    # ── Top 5 trajets problématiques ─────────────────────────────
+    # ── Top 10 trajets problématiques ────────────────────────────
     section("Top 10 — trajets avec pertes les plus élevées", "⛔")
     top10 = (bilan_f.nlargest(10, "Valeur_perdue_USD")
              [["ID_trajet","Nom_produit","Date_trajet","Point_chargement",
                "Point_livraison","Volume_charge_m3","Volume_livre_m3",
                "Perte_anormale_m3","Pct_ecart_anormal","Valeur_perdue_USD","Niveau_alerte"]]
              .copy())
-    top10["Date_trajet"]    = top10["Date_trajet"].dt.strftime("%d/%m/%Y")
+    top10["Date_trajet"]       = top10["Date_trajet"].dt.strftime("%d/%m/%Y")
     top10["Pct_ecart_anormal"] = top10["Pct_ecart_anormal"].map("{:.2f}%".format)
     top10["Valeur_perdue_USD"] = top10["Valeur_perdue_USD"].map("${:,.2f}".format)
     top10["Alerte"] = top10["Niveau_alerte"].apply(lambda v: badge(v))
@@ -191,8 +203,7 @@ if page == "🏠  Vue d'ensemble":
         "Valeur_perdue_USD":"Valeur perdue",
     })
     st.write(top10.to_html(escape=False, index=False,
-        classes="dataframe", border=0,
-        table_id="top10"),
+        classes="dataframe", border=0, table_id="top10"),
         unsafe_allow_html=True)
     st.markdown("""<style>
     #top10{width:100%;border-collapse:collapse;font-family:'DM Sans',sans-serif;font-size:12px}
@@ -206,7 +217,7 @@ if page == "🏠  Vue d'ensemble":
 # ──────────────────────────────────────────────────────────────────
 # PAGE 2 — TRAJETS & ALERTES
 # ──────────────────────────────────────────────────────────────────
-elif page == "🚨  Trajets & Alertes":
+with tab2:
     st.markdown("# Trajets & Alertes")
     st.markdown("---")
 
@@ -228,10 +239,10 @@ elif page == "🚨  Trajets & Alertes":
         }
         import plotly.graph_objects as go
         fig_anom = go.Figure(go.Bar(
-            x=[labels_fr.get(k,k) for k in anom_c.index],
+            x=[labels_fr.get(k, k) for k in anom_c.index],
             y=anom_c.values,
-            marker=dict(color=[colors_anom.get(k,"#C77B22") for k in anom_c.index],
-                        line=dict(color="white",width=1)),
+            marker=dict(color=[colors_anom.get(k, "#C77B22") for k in anom_c.index],
+                        line=dict(color="white", width=1)),
             text=anom_c.values, textposition="outside",
         ))
         fig_anom.update_layout(
@@ -245,7 +256,6 @@ elif page == "🚨  Trajets & Alertes":
     st.markdown("---")
     section("Tableau complet des trajets", "📋")
 
-    # Filtres rapides
     f1, f2, f3 = st.columns(3)
     with f1:
         filt_niv = st.selectbox("Niveau d'alerte", ["Tous"] + ORDRE_ALERTE, key="t_niv")
@@ -271,7 +281,7 @@ elif page == "🚨  Trajets & Alertes":
         "Volume_charge_m3","Volume_livre_m3","Perte_anormale_m3",
         "Pct_ecart_anormal","Valeur_perdue_USD","Niveau_alerte","Flag_investigation"
     ]].copy()
-    display["Date_trajet"] = display["Date_trajet"].dt.strftime("%d/%m/%Y")
+    display["Date_trajet"]       = display["Date_trajet"].dt.strftime("%d/%m/%Y")
     display["Pct_ecart_anormal"] = display["Pct_ecart_anormal"].map("{:.3f}".format)
     display["Valeur_perdue_USD"] = display["Valeur_perdue_USD"].map("${:,.2f}".format)
     display = display.rename(columns={
@@ -301,27 +311,25 @@ elif page == "🚨  Trajets & Alertes":
 # ──────────────────────────────────────────────────────────────────
 # PAGE 3 — VÉHICULES
 # ──────────────────────────────────────────────────────────────────
-elif page == "🚛  Véhicules":
+with tab3:
     st.markdown("# Véhicules")
     st.markdown("---")
 
-    # Merge bilan + véhicules
     veh_perf = (bilan_f.groupby("ID_vehicule")
                 .agg(trajets=("ID_trajet","count"),
                      val_perdue=("Valeur_perdue_USD","sum"),
                      perte_m3=("Perte_anormale_m3","sum"),
-                     nb_crit=("Niveau_alerte",lambda x:(x=="CRITIQUE").sum()))
+                     nb_crit=("Niveau_alerte", lambda x: (x == "CRITIQUE").sum()))
                 .reset_index())
     veh_full = vehicules.merge(veh_perf, on="ID_vehicule", how="left").fillna(0)
     veh_full["val_perdue"] = veh_full["val_perdue"].astype(float)
 
-    # KPIs rapides
-    k1,k2,k3,k4 = st.columns(4)
-    k1.metric("Flotte totale",         f"{len(vehicules)} véhicules")
-    k2.metric("Capacité totale",       f"{vehicules['Capacite_m3'].sum():,} m³")
-    k3.metric("Véhicules GPS",         f"{(vehicules['Equipement_GPS']=='Oui').sum()}")
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Flotte totale",     f"{len(vehicules)} véhicules")
+    k2.metric("Capacité totale",   f"{vehicules['Capacite_m3'].sum():,} m³")
+    k3.metric("Véhicules GPS",     f"{(vehicules['Equipement_GPS']=='Oui').sum()}")
     k4.metric("Véhicule plus risqué",
-              veh_full.nlargest(1,"val_perdue")["ID_vehicule"].values[0])
+              veh_full.nlargest(1, "val_perdue")["ID_vehicule"].values[0])
 
     st.markdown("---")
 
@@ -338,8 +346,8 @@ elif page == "🚛  Véhicules":
             "trajets","val_perdue","nb_crit"
         ]].copy()
         df_veh_display["val_perdue"] = df_veh_display["val_perdue"].map("${:,.0f}".format)
-        df_veh_display["trajets"] = df_veh_display["trajets"].astype(int)
-        df_veh_display["nb_crit"] = df_veh_display["nb_crit"].astype(int)
+        df_veh_display["trajets"]    = df_veh_display["trajets"].astype(int)
+        df_veh_display["nb_crit"]    = df_veh_display["nb_crit"].astype(int)
         df_veh_display = df_veh_display.rename(columns={
             "ID_vehicule":"ID","Capacite_m3":"Cap. m³","Annee_fab":"Année",
             "Equipement_GPS":"GPS","Type_capteur":"Capteur",
@@ -351,11 +359,10 @@ elif page == "🚛  Véhicules":
 # ──────────────────────────────────────────────────────────────────
 # PAGE 4 — CHAUFFEURS
 # ──────────────────────────────────────────────────────────────────
-elif page == "👤  Chauffeurs":
+with tab4:
     st.markdown("# Chauffeurs")
     st.markdown("---")
 
-    # Merge: bilan → trajets → chauffeur
     bilan_ch = bilan_f.merge(
         trajets[["ID_trajet","ID_chauffeur"]], on="ID_trajet", how="left"
     ).merge(
@@ -370,14 +377,14 @@ elif page == "👤  Chauffeurs":
                .agg(trajets=("ID_trajet","count"),
                     val_perdue=("Valeur_perdue_USD","sum"),
                     perte_m3=("Perte_anormale_m3","sum"),
-                    nb_crit=("Niveau_alerte",lambda x:(x=="CRITIQUE").sum()))
+                    nb_crit=("Niveau_alerte", lambda x: (x == "CRITIQUE").sum()))
                .reset_index().sort_values("val_perdue", ascending=False))
 
-    k1,k2,k3,k4 = st.columns(4)
-    k1.metric("Chauffeurs actifs",      f"{(chauffeurs['Statut']=='Actif').sum()}")
-    k2.metric("Score moyen fiabilité",  f"{chauffeurs['Score_fiabilite_/100'].mean():.0f}/100")
-    k3.metric("Plus à risque",          perf_ch["Chauffeur"].values[0] if len(perf_ch) else "—")
-    k4.metric("Incidents déclarés",     f"{chauffeurs['Nb_incidents_declares'].sum()}")
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Chauffeurs actifs",     f"{(chauffeurs['Statut']=='Actif').sum()}")
+    k2.metric("Score moyen fiabilité", f"{chauffeurs['Score_fiabilite_/100'].mean():.0f}/100")
+    k3.metric("Plus à risque",         perf_ch["Chauffeur"].values[0] if len(perf_ch) else "—")
+    k4.metric("Incidents déclarés",    f"{chauffeurs['Nb_incidents_declares'].sum()}")
 
     st.markdown("---")
 
@@ -392,14 +399,14 @@ elif page == "👤  Chauffeurs":
         top_ch = perf_ch.head(10).sort_values("val_perdue")
         fig_ch = go.Figure(go.Bar(
             y=top_ch["Chauffeur"], x=top_ch["val_perdue"], orientation="h",
-            marker=dict(color="#C77B22", line=dict(color="white",width=1)),
+            marker=dict(color="#C77B22", line=dict(color="white", width=1)),
             text=[f"${v:,.0f}" for v in top_ch["val_perdue"]],
             textposition="outside", textfont=dict(size=10),
         ))
         fig_ch.update_layout(
             paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
             margin=dict(l=0,r=60,t=10,b=0), height=320,
-            font=dict(family="DM Sans",size=11),
+            font=dict(family="DM Sans", size=11),
             xaxis=dict(showgrid=True, gridcolor="#EDE3D0",
                        tickprefix="$", tickformat=",.0f"),
             yaxis=dict(showgrid=False),
@@ -425,12 +432,12 @@ elif page == "👤  Chauffeurs":
 # ──────────────────────────────────────────────────────────────────
 # PAGE 5 — PRODUITS & MARCHÉ
 # ──────────────────────────────────────────────────────────────────
-elif page == "🛢️  Produits & Marché":
+with tab5:
     st.markdown("# Produits & Marché")
     st.markdown("---")
 
     col_a, col_b, col_c, col_d, col_e = st.columns(5)
-    for col, (_, row) in zip([col_a,col_b,col_c,col_d,col_e], produits.iterrows()):
+    for col, (_, row) in zip([col_a, col_b, col_c, col_d, col_e], produits.iterrows()):
         col.metric(
             row["Nom_produit"],
             f"${row['Prix_marche_USD_m3']}/m³",
@@ -463,9 +470,9 @@ elif page == "🛢️  Produits & Marché":
         fig_pr.update_layout(
             barmode="stack", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
             margin=dict(l=0,r=0,t=10,b=0), height=300,
-            font=dict(family="DM Sans",size=11),
-            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor="#EDE3D0",
-                                                    title="Volume (m³)"),
+            font=dict(family="DM Sans", size=11),
+            xaxis=dict(showgrid=False),
+            yaxis=dict(showgrid=True, gridcolor="#EDE3D0", title="Volume (m³)"),
             legend=dict(orientation="h", yanchor="bottom", y=1.02),
         )
         st.plotly_chart(fig_pr, width='stretch', config={"displayModeBar": False})
@@ -476,8 +483,8 @@ elif page == "🛢️  Produits & Marché":
         "ID_produit","Nom_produit","Categorie","Prix_marche_USD_m3",
         "Prix_marche_USD_L","Perte_technique_pct","Densite_kg_m3"
     ]].copy()
-    pr_display["Prix_marche_USD_m3"] = pr_display["Prix_marche_USD_m3"].map("${:,.2f}".format)
-    pr_display["Prix_marche_USD_L"]  = pr_display["Prix_marche_USD_L"].map("${:.4f}".format)
+    pr_display["Prix_marche_USD_m3"]  = pr_display["Prix_marche_USD_m3"].map("${:,.2f}".format)
+    pr_display["Prix_marche_USD_L"]   = pr_display["Prix_marche_USD_L"].map("${:.4f}".format)
     pr_display["Perte_technique_pct"] = pr_display["Perte_technique_pct"].map("{:.2f}%".format)
     pr_display = pr_display.rename(columns={
         "ID_produit":"ID","Nom_produit":"Produit","Prix_marche_USD_m3":"Prix/m³",
@@ -490,11 +497,10 @@ elif page == "🛢️  Produits & Marché":
 # ──────────────────────────────────────────────────────────────────
 # PAGE 6 — MESURES CAPTEUR
 # ──────────────────────────────────────────────────────────────────
-elif page == "📡  Mesures Capteur":
+with tab6:
     st.markdown("# Mesures Capteur en Temps Réel")
     st.markdown("---")
 
-    # Filtre: anomalies ou tous
     col_sel1, col_sel2 = st.columns([1.5, 1])
     with col_sel1:
         liste_trajets = bilan_f["ID_trajet"].tolist()
@@ -502,10 +508,9 @@ elif page == "📡  Mesures Capteur":
     with col_sel2:
         only_anom = st.toggle("Afficher seulement les trajets avec anomalie", value=True)
         if only_anom:
-            liste_trajets = bilan_f[bilan_f["Flag_investigation"]=="OUI"]["ID_trajet"].tolist()
+            liste_trajets = bilan_f[bilan_f["Flag_investigation"] == "OUI"]["ID_trajet"].tolist()
             id_sel = st.selectbox("Trajet avec anomalie", liste_trajets, key="sel_anom")
 
-    # Info trajet sélectionné
     row_b = bilan_f[bilan_f["ID_trajet"] == id_sel]
     row_t = trajets[trajets["ID_trajet"] == id_sel]
 
@@ -513,12 +518,12 @@ elif page == "📡  Mesures Capteur":
         rb = row_b.iloc[0]
         rt = row_t.iloc[0] if not row_t.empty else None
 
-        c1,c2,c3,c4,c5 = st.columns(5)
-        c1.metric("Produit",         rb["Nom_produit"])
-        c2.metric("Volume chargé",   f"{rb['Volume_charge_m3']:.2f} m³")
-        c3.metric("Volume livré",    f"{rb['Volume_livre_m3']:.2f} m³")
-        c4.metric("Perte anormale",  f"{rb['Perte_anormale_m3']:.3f} m³")
-        c5.metric("Valeur perdue",   f"${rb['Valeur_perdue_USD']:,.2f}")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric("Produit",        rb["Nom_produit"])
+        c2.metric("Volume chargé",  f"{rb['Volume_charge_m3']:.2f} m³")
+        c3.metric("Volume livré",   f"{rb['Volume_livre_m3']:.2f} m³")
+        c4.metric("Perte anormale", f"{rb['Perte_anormale_m3']:.3f} m³")
+        c5.metric("Valeur perdue",  f"${rb['Valeur_perdue_USD']:,.2f}")
 
         info(f"<strong>Trajet {id_sel}</strong> · {rb['Point_chargement']} → {rb['Point_livraison']}"
              f" · {rb['Date_trajet'].strftime('%d/%m/%Y') if hasattr(rb['Date_trajet'],'strftime') else rb['Date_trajet']}"
@@ -526,7 +531,6 @@ elif page == "📡  Mesures Capteur":
 
         st.markdown("---")
 
-        # Timeline + carte
         col_tl, col_mp = st.columns([1.5, 1])
         with col_tl:
             section("Timeline volume capteur", "📡")
@@ -545,25 +549,26 @@ elif page == "📡  Mesures Capteur":
 
         st.markdown("---")
 
-        # Tableau mesures brutes
         section("Mesures brutes du capteur", "🔢")
         df_mes = mesures[mesures["ID_trajet"] == id_sel].sort_values("Horodatage")[[
             "Horodatage","Progression_trajet_%","Volume_capteur_m3",
             "Pct_remplissage","Temperature_C","Pression_bar",
             "Vitesse_kmh","Statut_capteur","Alerte_locale"
         ]].copy()
-        df_mes["Horodatage"] = df_mes["Horodatage"].dt.strftime("%d/%m/%Y %H:%M")
-        df_mes["Volume_capteur_m3"] = df_mes["Volume_capteur_m3"].map("{:.3f}".format)
-        df_mes["Pct_remplissage"]   = df_mes["Pct_remplissage"].map("{:.2f}%".format)
+        df_mes["Horodatage"]         = df_mes["Horodatage"].dt.strftime("%d/%m/%Y %H:%M")
+        df_mes["Volume_capteur_m3"]  = df_mes["Volume_capteur_m3"].map("{:.3f}".format)
+        df_mes["Pct_remplissage"]    = df_mes["Pct_remplissage"].map("{:.2f}%".format)
 
         def color_statut(val):
             if val == "SUSPECT": return "background:#FFF4EC;color:#7A3000"
-            if val == "OK": return "background:#E8F8F0;color:#1A5C3A"
+            if val == "OK":      return "background:#E8F8F0;color:#1A5C3A"
             return ""
+
         def color_alerte_locale(val):
             if val != "Aucune": return "background:#FFF0EF;color:#7A0010;font-weight:600"
             return ""
 
-        styled_mes = df_mes.style.map(color_statut, subset=["Statut_capteur"]) \
-                                  .map(color_alerte_locale, subset=["Alerte_locale"])
+        styled_mes = (df_mes.style
+                      .map(color_statut, subset=["Statut_capteur"])
+                      .map(color_alerte_locale, subset=["Alerte_locale"]))
         st.dataframe(styled_mes, width='stretch', height=360, hide_index=True)

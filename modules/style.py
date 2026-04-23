@@ -7,22 +7,69 @@ CSS = """
 
 /* ── Fond général ─────────────── */
 .stApp { background: #FAF5ED; font-family: 'DM Sans', sans-serif; }
-.block-container { padding-top: 2rem !important; }
-
-/* ── Sidebar ──────────────────── */
-[data-testid="stSidebar"] { background: #1A1A2E !important; }
-[data-testid="stSidebar"] section { background: #1A1A2E !important; }
-[data-testid="stSidebar"] .stMarkdown p,
-[data-testid="stSidebar"] .stMarkdown span,
-[data-testid="stSidebar"] label { color: #C8C0B0 !important; }
-[data-testid="stSidebar"] hr { border-color: #2D2D42 !important; }
-[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {
-    color: #C8C0B0 !important; font-size: 14px; padding: 6px 0;
-    border-radius: 6px; cursor: pointer; transition: color .2s;
+.block-container {
+    padding-top: 4rem !important;
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+    max-width: 100% !important;
 }
-[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:hover { color: #F5C97A !important; }
-[data-testid="stSidebar"] .stSelectbox label { color: #9A8A78 !important; font-size: 11px !important; }
-[data-testid="stSidebar"] .stMultiSelect label { color: #9A8A78 !important; font-size: 11px !important; }
+
+/* ── Cacher sidebar + header Streamlit ── */
+[data-testid="stSidebar"]        { display: none !important; }
+[data-testid="collapsedControl"] { display: none !important; }
+header[data-testid="stHeader"]   { display: none !important; }
+
+/* ── Navbar brand ─────────────── */
+.brand-bar { padding: 4px 0; }
+.navbar-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 22px; font-weight: 700;
+    color: #1A1A2E; letter-spacing: -.3px;
+}
+.navbar-sub {
+    font-size: 10px; color: #8A7A66; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.2px; margin-top: 3px;
+}
+
+/* ── Labels des filtres ───────── */
+.stSelectbox label {
+    color: #1A1A2E !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.3px;
+}
+
+/* ── KPI strip pleine largeur ──── */
+.kpi-strip {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #1A1A2E;
+    border-radius: 10px;
+    padding: 14px 24px;
+    margin: 6px 0 4px;
+}
+.kpi-strip-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+}
+.kpi-strip-label {
+    font-size: 11px;
+    color: #C8B8A8;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    white-space: nowrap;
+}
+.kpi-strip-value {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
 
 /* ── Typographie ──────────────── */
 h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif !important; color: #1A1A2E; }
